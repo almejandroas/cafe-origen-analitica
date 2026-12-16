@@ -7,16 +7,24 @@ function valorVendido (venta){
     return venta.cantidad * venta.precio;
 }
 
+function registrarOperacion(contador, tipo) {
+  if (!contador) return;
+
+  contador[tipo] = (contador[tipo] || 0) + 1;
+  contador.operaciones = (contador.operaciones || 0) + 1;
+}
+
 //------------------------ TOTAL VENDIDO LLAMANDO LA FUNCION VALORVENDIDO------------------
 
-function totalVendido(ventas){
-  let tot = 0;
+function totalVendido(ventas, contador){
+  let total = 0;
 
-  for(const total of ventas){
-
-    tot = tot + valorVendido(total)
+  for (const venta of ventas) {
+    registrarOperacion(contador, "visitas");
+    total += valorVendido(venta);
   }
-  return tot;
+
+  return total;
 }
 
 //-----------FUNCIÓN PARA DEVOLVER LAS UNIDADES QUE SE VENDIERON----------
@@ -32,19 +40,27 @@ function unidadesVendidas(ventas){
 
 //-----------Vamos a encontrar la venta mayor de todo el arreglo------------------
 
-function ventaMayor(ventas){
-  let vMayor;
+function ventaMayor(ventas, contador){
+  registrarOperacion(contador, "comparaciones");
+  if (ventas.length === 0) return null;
 
-  let cantMayor = valorVendido(ventas[0]);
+  let mayor = ventas[0];
+  let valorMayor = valorVendido(mayor);
+  registrarOperacion(contador, "visitas");
 
-  for (const i of ventas){
-    if (cantMayor < valorVendido(i)){
-      vMayor = i;
-      cantMayor = valorVendido(i);
+  for (let i = 1; i < ventas.length; i++){
+    const venta = ventas[i];
+    registrarOperacion(contador, "visitas");
+    registrarOperacion(contador, "comparaciones");
+
+    const valorActual = valorVendido(venta);
+    if (valorActual > valorMayor){
+      mayor = venta;
+      valorMayor = valorActual;
     }
   }
 
-  return vMayor;
+  return mayor;
 }
 
 //-------------------Ticket Promedio---------------------
@@ -118,16 +134,30 @@ function ventasPorCiudadM(ventas, ciudad){
 
 //---------------------------------------Objeto de ventas por ciudad-----------------------
 
-function totalPorCiudad(ventas){
-  let Ciudades = ventas.reduce((objeto, venta)=>{
-    let minus = venta.ciudad.toLowerCase().trim()
-    if(!objeto[minus])
-      objeto[minus] = 0;
-    objeto[minus] = objeto[minus] + valorVendido(venta)
-    return objeto
-  },{})
+function totalPorCiudad(ventas, contador){
+  const totales = {};
 
-  return Ciudades;
+  for (const venta of ventas) {
+    registrarOperacion(contador, "visitas");
+    const ciudad = venta.ciudad.toLowerCase().trim();
+
+    registrarOperacion(contador, "comparaciones");
+    if (!Object.prototype.hasOwnProperty.call(totales, ciudad)) {
+      totales[ciudad] = 0;
+    }
+
+    totales[ciudad] += valorVendido(venta);
+  }
+
+  return totales;
+}
+
+function primeraVenta(ventas, contador) {
+  registrarOperacion(contador, "comparaciones");
+  if (ventas.length === 0) return null;
+
+  registrarOperacion(contador, "visitas");
+  return ventas[0];
 }
 
 //--------------------------------------- Unidades por producto --------------------------
@@ -203,6 +233,9 @@ function ventasDelDia(ventas, fecha){
 
 //-------------------- Exportación de los codigos-----------------------
 
+
+
+
 module.exports = {
   valorVendido,
   totalVendido,
@@ -218,5 +251,6 @@ module.exports = {
   topProductosPorValor,
   ventasValidas,
   resumenVentas,
-  ventasDelDia
+  ventasDelDia,
+  primeraVenta
 };

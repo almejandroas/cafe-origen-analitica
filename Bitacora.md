@@ -89,3 +89,41 @@ Algoritmo promedioTicket(ventas)
 | ¿Qué transformo? | El arreglo, para obtener cantidades o valores específicos. |
 | ¿Qué acumulo? | Las ventas por ciudad. |
 | ¿Cómo agrupo? | Con `reduce`, usando claves concretas (ciudad, producto) como llaves de un objeto. |
+
+## 📈 Predicción y medición de operaciones
+
+### Predicción previa
+
+Antes de ejecutar `node src/medir.js`, predigo que al multiplicar `n` por 10:
+
+| Función | Predicción |
+|---------|------------|
+| `totalVendido` | Las visitas crecen 10 veces; operaciones proporcionales a `n`. |
+| `ventaMayor` | Las visitas y comparaciones crecen aproximadamente 10 veces; operaciones proporcionales a `n`. |
+| `totalPorCiudad` | Las visitas y comparaciones crecen 10 veces; operaciones proporcionales a `n`. |
+| `primeraVenta` | Las operaciones no crecen: solo consulta la primera venta. |
+
+Para este conteo, una operación es una visita a un elemento o una comparación explícita del algoritmo. El contador suma ambas categorías en `operaciones`; no incluye asignaciones ni el control interno del bucle.
+
+### Resultados
+
+La tabla de `src/medir.js` muestra los siguientes conteos para las cuatro entradas. Son deterministas porque los contadores dependen de `n`, no de los valores aleatorios generados:
+
+| `n` | `totalVendido` | `ventaMayor` | `totalPorCiudad` | `primeraVenta` |
+|----:|---------------:|-------------:|-----------------:|----------------:|
+| 100 | 100 | 200 | 200 | 2 |
+| 1.000 | 1.000 | 2.000 | 2.000 | 2 |
+| 10.000 | 10.000 | 20.000 | 20.000 | 2 |
+| 100.000 | 100.000 | 200.000 | 200.000 | 2 |
+
+Al pasar de 100 a 1.000 ventas, las tres primeras funciones multiplican por 10 sus operaciones, mientras `primeraVenta` permanece en 2. Esto coincide con la predicción.
+
+### Clasificación Big O
+
+- **`totalVendido`: O(n).** Recorre todas las ventas una vez y suma su valor; el contador registra `n` visitas.
+- **`ventaMayor`: O(n).** Visita las ventas y compara cada una con el máximo actual; sus operaciones son `2n` para entradas no vacías.
+- **`totalPorCiudad`: O(n).** Recorre una vez las ventas y consulta/acumula el total de cada ciudad; registra una visita y una comparación por elemento.
+- **`primeraVenta`: O(1).** Comprueba si el arreglo está vacío y, si no, lee solo su primer elemento; registra 2 operaciones para estos tamaños.
+- **`generarVentas`: O(n).** Su bucle crea una venta por iteración hasta completar `n`.
+
+Ninguna de las funciones medidas es `O(n²)`: no hay bucles anidados ni se compara cada elemento con todos los demás.
