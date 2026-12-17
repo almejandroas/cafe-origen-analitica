@@ -214,3 +214,7 @@ Aunque el generador actual solo usa cinco productos, `topProductosPorValor` y `u
 ### Decisión
 
 Se conservan ambas funciones para comparar estilos, pero el reporte usa `totalCiudadUnaPasada`. La cadena de métodos expresa bien los pasos y puede ser más fácil de leer; la versión de una pasada mantiene la misma complejidad O(n), evita tres arreglos temporales y requiere menos memoria. Para procesar ventas en el motor, priorizo ese menor uso de recursos.
+
+## Revisión del informe de rendimiento
+
+La revisión de un compañero queda pendiente. No registraré una observación ni una respuesta como reales hasta recibirlas. Cuando un compañero comparta su comentario sobre `RENDIMIENTO.md`, se añadirá aquí la observación y la respuesta correspondiente.
