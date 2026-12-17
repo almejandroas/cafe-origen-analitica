@@ -173,3 +173,44 @@ Antes de ejecutar 100.000 ventas, extrapolé desde 16.000: `1,630 s × (100.000 
 ### Conclusión para la gerente
 
 El reporte se vuelve lento porque, para revisar cada venta, vuelve a buscar coincidencias en toda la lista; además, repite búsquedas en la lista de clientes que ya encontró. Cuando hay muchas ventas, ese trabajo crece mucho más rápido que la cantidad de datos, por lo que generar el reporte puede tardar minutos o incluso horas.
+
+## Comparación de `totalCiudad`
+
+### Dos implementaciones
+
+`totalCiudadCadena` normaliza con `map`, selecciona con `filter`, calcula cada venta con otro `map` y suma con `reduce`. `totalCiudadUnaPasada` normaliza la ciudad buscada una vez y compara/acumula cada venta dentro de un solo ciclo, sin crear arreglos intermedios.
+
+La verificación genera 10.000 ventas y compara ambas funciones para Medellín, Bogotá, Cali y Pereira. En cada caso deben devolver el mismo total.
+
+| Versión | Pasadas de métodos/ciclo | Visitas aproximadas | Arreglos nuevos | Tiempo | Espacio adicional |
+|---------|--------------------------|--------------------:|----------------:|--------|------------------:|
+| `totalCiudadCadena` | 4: `map`, `filter`, `map`, `reduce` | `2n + 2m`, con `m` coincidencias (`m ≤ n`) | 3 | O(n) | O(n) |
+| `totalCiudadUnaPasada` | 1 ciclo | `n` | 0 | O(n) | O(1) |
+
+En la versión encadenada, los dos primeros métodos recorren las `n` ventas. El segundo `map` y `reduce` recorren las `m` ventas filtradas. Por eso el trabajo es `2n + 2m`, que como máximo es `4n`. Aunque hace cuatro pasadas de métodos, Big O elimina el factor constante: ambas versiones son **O(n)** en tiempo. La diferencia importante es que la cadena conserva varios arreglos intermedios y la versión de una pasada solo mantiene el acumulador.
+
+### Complejidad espacial del motor
+
+La tabla cuenta la memoria adicional y los resultados devueltos, pero no el arreglo de entrada. `c` representa ciudades distintas, `p` productos distintos y `r` clientes recurrentes.
+
+| Función | Espacio adicional | Motivo |
+|---------|-------------------|--------|
+| `valorVendido` | O(1) | Devuelve un número. |
+| `registrarOperacion` | O(1) | Actualiza campos del contador recibido. |
+| `totalVendido`, `unidadesVendidas`, `ventaMayor`, `promedio` | O(1) | Usan acumuladores/variables; no crean colecciones. |
+| `ventasPorCiudad`, `ventasPorCiudadM`, `totalCiudadUnaPasada` | O(1) | Recorren con un acumulador escalar. |
+| `totalCiudadCadena` | O(n) | Crea tres arreglos intermedios con `map`, `filter` y `map`. |
+| `totalVendidoM`, `unidadesVendidasM`, `ventasDelDia`, `primeraVenta` | O(1) | `reduce` conserva un escalar; `primeraVenta` devuelve una referencia existente. |
+| `totalPorCiudad` | O(c), peor caso O(n) | El objeto `totales` guarda una entrada por ciudad distinta. Con las cuatro ciudades fijas del generador, en esos datos el espacio es O(1); para ciudades arbitrarias puede crecer con `n`. |
+| `unidadesPorProduct` | O(p), peor caso O(n) | El objeto de salida guarda una clave por producto distinto. |
+| `topProductosPorValor` | O(p), peor caso O(n) | Crea un objeto por producto y arreglos de entradas/resultados para ordenar y seleccionar. |
+| `ventasValidas` | O(n) | `filter` crea un arreglo de ventas válidas. |
+| `resumenVentas` | O(n) | Filtra y crea un arreglo nuevo de resúmenes. |
+| `clientesRecurrentes` | O(r), peor caso O(n) | El arreglo devuelto guarda clientes recurrentes; `includes` no crea otro arreglo. |
+| `generarVentas` | O(n) | El arreglo de salida contiene `n` ventas. |
+
+Aunque el generador actual solo usa cinco productos, `topProductosPorValor` y `unidadesPorProduct` se clasifican en general por la cantidad de productos distintos: para entradas arbitrarias puede ser proporcional a `n`. Lo mismo aplica a `totalPorCiudad` con ciudades no limitadas a las cuatro actuales.
+
+### Decisión
+
+Se conservan ambas funciones para comparar estilos, pero el reporte usa `totalCiudadUnaPasada`. La cadena de métodos expresa bien los pasos y puede ser más fácil de leer; la versión de una pasada mantiene la misma complejidad O(n), evita tres arreglos temporales y requiere menos memoria. Para procesar ventas en el motor, priorizo ese menor uso de recursos.

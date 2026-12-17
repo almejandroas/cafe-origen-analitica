@@ -1,4 +1,5 @@
 const ventas = require("./datos");
+const { generarVentas } = require("./generador");
 
 const{
     valorVendido,
@@ -10,7 +11,9 @@ const{
   totalVendidoM,
   ventasPorCiudadM,
   unidadesVendidasM,
-  clientesRecurrentes } = require("./analitica")
+  clientesRecurrentes,
+  totalCiudadCadena,
+  totalCiudadUnaPasada } = require("./analitica")
 
     //------------------------Verificación del total ventas con reduce y con for-----------------------
     let veriTotVendido = (totalVendido(ventas)=== totalVendidoM(ventas))? "Ok" : "Diferente" ;
@@ -33,4 +36,17 @@ const{
 
     console.log("Clientes recurrentes:", clientesObtenidos);
     console.log("Verificación clientes recurrentes:", veriClientes);
+
+    const ventasGeneradas = generarVentas(10000);
+    const ciudadesPrueba = ["Medellín", "Bogotá", "Cali", "Pereira"];
+    const totalesCoinciden = ciudadesPrueba.every((ciudad) =>
+      totalCiudadCadena(ventasGeneradas, ciudad) ===
+      totalCiudadUnaPasada(ventasGeneradas, ciudad)
+    );
+
+    if (!totalesCoinciden) {
+      throw new Error("Las versiones de totalCiudad no coinciden con 10.000 ventas");
+    }
+
+    console.log("Versiones de totalCiudad con 10.000 ventas:", "Ok");
 

@@ -84,6 +84,33 @@ function ventasPorCiudad(ventas, ciudad){
 
 }
 
+function totalCiudadCadena(ventas, ciudad) {
+  const ciudadBuscada = ciudad.trim().toLowerCase();
+
+  return ventas
+    .map((venta) => ({
+      ciudad: venta.ciudad.trim().toLowerCase(),
+      cantidad: venta.cantidad,
+      precio: venta.precio
+    }))
+    .filter((venta) => venta.ciudad === ciudadBuscada)
+    .map((venta) => venta.cantidad * venta.precio)
+    .reduce((total, valor) => total + valor, 0);
+}
+
+function totalCiudadUnaPasada(ventas, ciudad) {
+  const ciudadBuscada = ciudad.trim().toLowerCase();
+  let total = 0;
+
+  for (const venta of ventas) {
+    if (venta.ciudad.trim().toLowerCase() === ciudadBuscada) {
+      total += valorVendido(venta);
+    }
+  }
+
+  return total;
+}
+
 //-----------------------------Impresiones---------------------
 // console.log("El total vendido es: " + totalVendido(ventas));
 
@@ -261,6 +288,8 @@ module.exports = {
   totalVendido,
   unidadesVendidas,
   ventasPorCiudad,
+  totalCiudadCadena,
+  totalCiudadUnaPasada,
   ventaMayor,
   promedio,
   totalVendidoM,

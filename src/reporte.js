@@ -9,6 +9,7 @@ const {
   unidadesVendidas,
   ventaMayor,
   ventasPorCiudad,
+  totalCiudadUnaPasada,
   promedio,
   ventasValidas,
   resumenVentas,
@@ -44,6 +45,7 @@ console.log("Total vendido        :", totalVendido(ventas));
 console.log("Total unidades       :", unidadesVendidas(ventas));
 console.log("Venta mayor valor    :", ventaMayor(ventas));
 console.log("Ventas en Medellín   :", ventasPorCiudad(ventas, "Medellín"));
+console.log("Total Medellín (una pasada):", totalCiudadUnaPasada(ventas, "Medellín"));
 console.log("Clientes recurrentes :", clientesRecurrentes(ventas));
 console.log("Promedio por venta   :", promedio(ventas));
 console.log();
