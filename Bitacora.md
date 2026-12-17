@@ -127,3 +127,49 @@ Al pasar de 100 a 1.000 ventas, las tres primeras funciones multiplican por 10 s
 - **`generarVentas`: O(n).** Su bucle crea una venta por iteración hasta completar `n`.
 
 Ninguna de las funciones medidas es `O(n²)`: no hay bucles anidados ni se compara cada elemento con todos los demás.
+
+## Clientes recurrentes: traza y tiempo de ejecución
+
+La función `clientesRecurrentes` compara cada venta con todas las demás. Con los 12 registros de `src/datos.js`, devuelve `["C01", "C02", "C03"]`; `node src/verificar.js` confirmó ese resultado.
+
+### Traza para cinco ventas
+
+Para contar, considero las comparaciones de identificadores, la comprobación `apariciones > 1` y las comparaciones que realiza `recurrentes.includes`. No cuento las condiciones de control de los bucles.
+
+Traza usada: clientes `[C01, C02, C01, C03, C02]`.
+
+| Venta revisada | Igualdades del bucle interno | Apariciones | Comparaciones de `includes` | Comparaciones totales |
+|---------------|-----------------------------:|------------:|---------------------------:|---------------------:|
+| C01 | 5 | 2 | 0 | 6 |
+| C02 | 5 | 2 | 1 | 7 |
+| C01 | 5 | 2 | 1 | 7 |
+| C03 | 5 | 1 | 0 | 6 |
+| C02 | 5 | 2 | 2 | 8 |
+| **Total** | **25** |  | **4** | **34** |
+
+El bucle doble hace `n × n = n²` comparaciones de clientes (25 para cinco ventas). La comprobación de apariciones agrega `n` comparaciones y `includes` agrega más búsquedas; en el peor caso, su costo también puede ser cuadrático. Por tanto, el total sigue siendo **O(n²)**.
+
+### Tiempos medidos
+
+`src/medir.js` midió la función con `console.time` y `console.timeEnd`. La generación de las ventas queda fuera del intervalo cronometrado.
+
+| Ventas (`n`) | Tiempo |
+|-------------:|-------:|
+| 1.000 | 8,637 ms |
+| 2.000 | 25,001 ms |
+| 4.000 | 102,232 ms |
+| 8.000 | 519,158 ms |
+| 16.000 | 1,630 s |
+| 100.000 | 97,065 s |
+
+Al duplicar `n`, el modelo cuadrático predice aproximadamente cuatro veces más trabajo. Los cocientes observados entre tamaños consecutivos fueron aproximadamente 2,89; 4,09; 5,08 y 3,14. No son exactamente cuatro por el ruido de ejecución, pero el tiempo aumenta de forma pronunciada.
+
+Antes de ejecutar 100.000 ventas, extrapolé desde 16.000: `1,630 s × (100.000 / 16.000)² ≈ 63,66 s`, menos de dos minutos. Por eso se ejecutó; tardó 97,065 s. Usando esa medición, para 1.000.000 la extrapolación cuadrática es `97,065 s × 100 ≈ 9.706,5 s`, es decir, alrededor de **2 h 42 min**. Es una estimación, no una garantía: el tiempo real depende del equipo y de la ejecución.
+
+### Costo oculto de `includes`
+
+`recurrentes.includes(cliente)` busca el cliente recorriendo la lista de recurrentes hasta encontrarlo o llegar al final. Como puede ejecutarse para muchas ventas y la lista puede crecer con `n`, esas búsquedas pueden sumar O(n²) comparaciones en el peor caso. Se suma al bucle doble: no cambia su clasificación asintótica, pero sí aumenta el trabajo y el tiempo reales.
+
+### Conclusión para la gerente
+
+El reporte se vuelve lento porque, para revisar cada venta, vuelve a buscar coincidencias en toda la lista; además, repite búsquedas en la lista de clientes que ya encontró. Cuando hay muchas ventas, ese trabajo crece mucho más rápido que la cantidad de datos, por lo que generar el reporte puede tardar minutos o incluso horas.

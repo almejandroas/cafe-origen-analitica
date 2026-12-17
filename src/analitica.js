@@ -160,6 +160,26 @@ function primeraVenta(ventas, contador) {
   return ventas[0];
 }
 
+function clientesRecurrentes(ventas) {
+  const recurrentes = [];
+
+  for (const venta of ventas) {
+    let apariciones = 0;
+
+    for (const otraVenta of ventas) {
+      if (venta.cliente === otraVenta.cliente) {
+        apariciones++;
+      }
+    }
+
+    if (apariciones > 1 && !recurrentes.includes(venta.cliente)) {
+      recurrentes.push(venta.cliente);
+    }
+  }
+
+  return recurrentes;
+}
+
 //--------------------------------------- Unidades por producto --------------------------
 
 function unidadesPorProduct(ventas){
@@ -252,5 +272,6 @@ module.exports = {
   ventasValidas,
   resumenVentas,
   ventasDelDia,
-  primeraVenta
+  primeraVenta,
+  clientesRecurrentes
 };
