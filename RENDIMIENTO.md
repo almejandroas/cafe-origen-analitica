@@ -2,7 +2,7 @@
 
 ## Alcance y método
 
-El inventario incluye las funciones exportadas por `src/analitica.js` y `generarVentas` de `src/generador.js`. Se excluye el arreglo de entrada al clasificar espacio, pero sí se cuentan los arreglos, objetos y resultados que cada función crea.
+El inventario incluye las funciones exportadas por `src/analitica.js`, `generarVentas` de `src/generador.js` y las funciones principales del reporte. Se excluye el arreglo de entrada al clasificar espacio, pero sí se cuentan los arreglos, objetos y resultados que cada función crea.
 
 Las mediciones principales se hicieron con 10.000 ventas generadas. Para cada función se hizo una ejecución de calentamiento y se registró la mediana de cinco ejecuciones sobre los mismos datos; la generación se cronometró aparte. `valorVendido` se midió como 10.000 llamadas, una por venta. Las funciones de clientes y ventanas también se midieron con los tamaños indicados en sus filas; los combos usan el catálogo fijo de ocho productos. Los tiempos dependen del equipo, Node.js y la carga del proceso. En las funciones con contador también se anotan las operaciones que registra el modelo del proyecto.
 
@@ -37,6 +37,9 @@ Las mediciones principales se hicieron con 10.000 ventas generadas. Para cada fu
 | `mejorSemanaBruta` | Recalcula la suma desde cero para cada ventana de `k` días. | O(nk), peor caso O(n²) | O(1) | Repite hasta `k` sumas en cada uno de los `n-k+1` inicios. | 1,008 ms en 100.000 días con `k=7`; 0,004 ms en septiembre (30 días). |
 | `mejorSemana` | Mantiene la suma de una ventana y actualiza al entrar/salir un día. | O(n) | O(1) | Suma la primera ventana y hace una actualización constante por día restante. | 0,168 ms en 100.000 días con `k=7`; 0,003 ms en septiembre. |
 | `parMasCercano` | Ordena una copia del catálogo y busca la mayor suma que no supera el presupuesto. | O(p log p) | O(p) | Ordenar cuesta O(p log p); los dos punteros recorren el arreglo en O(p). | Catálogo de 8 productos; sorting + hasta 7 movimientos de punteros. |
+| `construirReporte` | Calcula indicadores, agrupaciones, secciones comerciales y la mejor semana para una entrada. | O(n + p log p) esperado; peor caso O(n log n) | O(n) | Combina varios recorridos lineales, agrupaciones y el ordenamiento del top de productos; `ventasValidas` conserva un arreglo temporal. | v1.0: 4,378 ms con 10.000 y 39,367 ms con 100.000 ventas; ver comparación. |
+| `seleccionarVentas` | Elige el Día 1 o genera la cantidad solicitada desde la línea de comandos. | O(1) en Día 1; O(n) con datos generados | O(1) en Día 1; O(n) con datos generados | La selección es constante; el modo sintético crea `n` ventas. | No se cronometró por separado; generación excluida de la comparación de reportes. |
+| `imprimirReporte` | Muestra los resultados calculados sin volcar listas extensas. | O(c+p), peor caso O(n) | O(c+p) para formatear la salida | Imprime claves de ciudades/productos y muestras acotadas de ventas y clientes; el tiempo de I/O depende de la consola. | No se cronometró por separado; la salida en consola se excluye de la comparación. |
 | `unidadesPorProduct` | Agrupa unidades por producto. | O(n) | O(p), peor caso O(n) | Un recorrido y un objeto con una clave por producto distinto. | 0,366 ms; 10.000 callbacks. El generador usa cinco productos. |
 | `topProductosPorValor` | Agrupa importes, ordena y devuelve los primeros `k` productos. | O(n + p log p); peor caso O(n log n) | O(p), peor caso O(n) | Reduce las ventas y ordena las `p` claves agrupadas; crea arreglos de entradas y resultados. | 0,356 ms; 10.000 callbacks y ordenamiento de cinco productos. |
 | `ventasValidas` | Devuelve ventas con cantidad positiva. | O(n) | O(n) | `filter` inspecciona todos los registros y crea un arreglo. | 0,115 ms; 10.000 comprobaciones. |
@@ -44,6 +47,17 @@ Las mediciones principales se hicieron con 10.000 ventas generadas. Para cada fu
 | `ventasDelDia` | Suma el valor vendido en una fecha. | O(n) | O(1) | `reduce` recorre las ventas con un acumulador escalar. | 0,072 ms; 10.000 callbacks. |
 
 Para `topProductosPorValor`, el generador mantiene `p=5`; por eso esa medición concreta es lineal. Si una entrada arbitraria contiene un número de productos distintos proporcional a `n`, el ordenamiento puede hacer que el tiempo sea O(n log n).
+
+## Comparación de reportes
+
+`src/medirReportes.js` compara la ruta de cálculos del reporte v0.1 (la versión anterior a las secciones de mejor semana y presupuesto corporativo) con `construirReporte`, que utiliza las versiones optimizadas del v1.0. Cada celda es la mediana de cinco ejecuciones sobre los mismos datos, con calentamiento previo. Se excluyen la generación de las ventas y la escritura en consola para medir el trabajo de análisis; por eso estos valores no representan el tiempo de inicio del proceso ni de imprimir el reporte.
+
+| Ventas | Reporte v0.1 (ms) | Reporte v1.0 (ms) |
+|------:|------------------:|------------------:|
+| 10.000 | 5,693 | 4,378 |
+| 100.000 | 52,930 | 39,367 |
+
+El v1.0 evita calcular dos veces el total al obtener el promedio y limita los resúmenes impresos a una muestra, en vez de construir y volcar toda la lista. Aun cuando añade análisis comerciales, sus tiempos medidos fueron menores en estas ejecuciones. La variación aleatoria de los datos y la carga del equipo pueden cambiar las cifras; se pueden reproducir con `node src/medirReportes.js`.
 
 ## Proyección
 
@@ -76,6 +90,7 @@ Las proyecciones toman las medianas medidas con 10.000 ventas y aplican el creci
 | `mejorSemanaBruta` | Aproximadamente 10,08 ms para `n=1.000.000`, `k=7` fijo. |
 | `mejorSemana` | Aproximadamente 1,68 ms para `n=1.000.000`. |
 | `parMasCercano` | No depende de las ventas; para el catálogo fijo, ordena 8 productos y recorre como máximo 7 pares con los punteros. |
+| `construirReporte` | Aproximadamente 393,7 ms de cálculo para un millón de ventas, extrapolando el resultado de 100.000; excluye generación e impresión. |
 | `unidadesPorProduct` | 36,6 ms con el conjunto fijo de cinco productos. |
 | `topProductosPorValor` | 35,6 ms con cinco productos fijos; podría crecer más si `p` aumenta junto con `n`. |
 | `ventasValidas` | 11,5 ms |

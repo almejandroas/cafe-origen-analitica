@@ -384,3 +384,21 @@ Traza para un presupuesto de 100.000 pesos, con precios ordenados:
 La respuesta es Filtros de papel x100 + Origen Huila 1 kg, por 97.000 pesos. Para 140.000 se obtiene Sierra 500 g + Prensa francesa, exactamente 140.000; con 40.000 no hay pareja porque los dos precios menores suman 44.000.
 
 Si hay `p` productos, ordenar cuesta O(p log p), la búsqueda con dos punteros O(p), y el total O(p log p). La copia ordenada usa O(p) espacio adicional. Si la entrada ya estuviera ordenada y se evitara copiar/ordenar, la búsqueda sería O(p) y O(1) espacio auxiliar.
+
+## Cierre semanal: resumen de MiniRetos y estrategias
+
+| MiniReto | Qué se construyó | Estrategia aplicada |
+|---|---|---|
+| Exploración del Día 1 | Se inspeccionaron los 12 registros, su estructura y casos de datos como cantidades cero y ciudades con mayúsculas distintas. | Se partió de ejemplos reales y se identificaron las entradas, salidas y restricciones antes de calcular. |
+| Indicadores básicos | Se implementaron total, unidades, promedio, venta mayor y total por ciudad con ciclos. | Se eligió un recorrido lineal con acumuladores; el máximo conserva el mejor valor visto. |
+| Agrupaciones y datos confiables | Se añadieron `filter`, `map`, `reduce`, rankings, resúmenes y verificaciones de que la entrada no se mute. | Se separaron transformación, selección y agregación, y se compararon resultados con los datos originales. |
+| Generación, medición y Big O | Se creó `generarVentas`, contadores de operaciones y tablas para varios tamaños. | Se predijo el crecimiento antes de medir y se contrastó el conteo real con O(1), O(n) y O(n²). |
+| Clientes recurrentes | Se mantuvo la búsqueda original y se añadieron versiones con `Set` y `Map`. | Se reemplazaron búsquedas anidadas por una estructura de claves: `Set` si solo se necesitan clientes repetidos, `Map` si también interesan sus frecuencias. |
+| Total por ciudad y espacio | Se comparó la cadena `map`/`filter`/`map`/`reduce` con una sola pasada. | Se normalizó la ciudad buscada una vez y se acumuló en el mismo ciclo para evitar arreglos intermedios; se documentó el intercambio tiempo-memoria. |
+| Campaña y frecuencias | Se resolvieron complementos de precios, producto más frecuente por ciudad y primer cliente único. | El `Map` guarda complementos y frecuencias, evitando probar repetidamente los mismos pares o volver a contar cada cliente. |
+| Mejor semana y presupuesto | Se implementó fuerza bruta como referencia, ventana deslizante para semanas y dos punteros para pares bajo presupuesto. | La ventana reutiliza la suma anterior quitando el dato saliente y agregando el entrante; los punteros reducen el espacio de búsqueda sobre una copia ordenada. |
+| Reporte v1.0 | Se integraron las variantes optimizadas, se añadió selección del Día 1 o de `n` ventas y se acotó la salida a muestras legibles. | Se reutilizaron resultados ya calculados, se evitó recalcular el total para el promedio y se comparó el tiempo de cálculo con v0.1. |
+
+El reporte se ejecuta con `node src/reporte.js` para el Día 1 o con `node src/reporte.js 100000` para datos generados. `node src/medirReportes.js` compara las versiones sobre 10.000 y 100.000 ventas; la medición excluye generación e impresión y está detallada en `RENDIMIENTO.md`.
+
+La estrategia común fue entender y probar primero, registrar una solución directa como referencia, identificar el trabajo repetido, escoger la estructura o técnica que lo evita y verificar que la versión optimizada conserva el resultado. También se anotaron sus costos espaciales para no tratar una mejora temporal como gratuita.
