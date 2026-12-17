@@ -1,6 +1,7 @@
 const ventas = require("./datos");
 const { generarVentas } = require("./generador");
 const catalogo = require("./catalogo");
+const ventasDiarias = require("./ventasDiarias");
 
 const{
     valorVendido,
@@ -20,7 +21,10 @@ const{
   comboRegaloFuerzaBruta,
   comboRegalo,
   productoEstrellaPorCiudad,
-  primerClienteUnico } = require("./analitica")
+  primerClienteUnico,
+  mejorSemanaBruta,
+  mejorSemana,
+  parMasCercano } = require("./analitica")
 
     //------------------------Verificación del total ventas con reduce y con for-----------------------
     let veriTotVendido = (totalVendido(ventas)=== totalVendidoM(ventas))? "Ok" : "Diferente" ;
@@ -97,6 +101,7 @@ const{
       { valor: 61000, esperado: ["Origen Nariño 250 g", "Taza de cerámica"] },
       { valor: 100000, esperado: null }
     ];
+    const catalogoOriginal = JSON.stringify(catalogo);
 
     for (const { valor, esperado } of pruebasRegalo) {
       const resultadoBruto = comboRegaloFuerzaBruta(catalogo, valor);
@@ -142,4 +147,63 @@ const{
     }
 
     console.log("Producto estrella y primer cliente único:", "Ok");
+
+    const semanaBruta = mejorSemanaBruta(ventasDiarias, 7);
+    const semanaVentana = mejorSemana(ventasDiarias, 7);
+
+    if (
+      JSON.stringify(semanaBruta) !== JSON.stringify(semanaVentana) ||
+      JSON.stringify(semanaVentana) !== JSON.stringify({ total: 3670, diaInicio: 24 })
+    ) {
+      throw new Error("Las versiones de mejor semana no coinciden en septiembre");
+    }
+
+    const ventasAleatorias = Array.from(
+      { length: 100000 },
+      () => Math.floor(Math.random() * 1000)
+    );
+    const semanaBrutaAleatoria = mejorSemanaBruta(ventasAleatorias, 7);
+    const semanaVentanaAleatoria = mejorSemana(ventasAleatorias, 7);
+
+    if (
+      JSON.stringify(semanaBrutaAleatoria) !==
+      JSON.stringify(semanaVentanaAleatoria)
+    ) {
+      throw new Error("Las versiones de mejor semana no coinciden con 100.000 días");
+    }
+
+    console.log("Mejor semana en septiembre y 100.000 días aleatorios:", "Ok");
+
+    const paresEsperados = [
+      {
+        presupuesto: 100000,
+        resultado: {
+          productos: ["Filtros de papel x100", "Origen Huila 1 kg"],
+          total: 97000
+        }
+      },
+      {
+        presupuesto: 140000,
+        resultado: {
+          productos: ["Origen Sierra 500 g", "Prensa francesa"],
+          total: 140000
+        }
+      },
+      { presupuesto: 40000, resultado: null }
+    ];
+
+    for (const { presupuesto, resultado } of paresEsperados) {
+      if (
+        JSON.stringify(parMasCercano(catalogo, presupuesto)) !==
+        JSON.stringify(resultado)
+      ) {
+        throw new Error(`Par más cercano incorrecto para ${presupuesto}`);
+      }
+    }
+
+    if (JSON.stringify(catalogo) !== catalogoOriginal) {
+      throw new Error("parMasCercano no debe mutar el catálogo");
+    }
+
+    console.log("Pares más cercanos para los tres presupuestos:", "Ok");
 

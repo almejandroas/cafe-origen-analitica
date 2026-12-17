@@ -267,11 +267,11 @@ Las tres funciones devuelven los mismos clientes, comparando sus resultados orde
 
 | Ventas | Fuerza bruta `clientesRecurrentes` | `clientesRecurrentesSet` | `comprasPorCliente` |
 |------:|-----------------------------------:|-------------------------:|--------------------:|
-| 1.000 | 8,208 | 0,084 | 0,095 |
-| 10.000 | 734,738 | 0,474 | 0,600 |
-| 100.000 | Omitida (O(n²)) | 5,973 | 5,396 |
+| 1.000 | 7,683 | 0,109 | 0,156 |
+| 10.000 | 721,491 | 0,463 | 0,501 |
+| 100.000 | Omitida (O(n²)) | 5,983 | 5,546 |
 
-La fuerza bruta se midió hasta 10.000: extrapolar desde ahí anticipa alrededor de 73 segundos a 100.000, y una medición previa de ese tamaño tardó 97,065 segundos. Se omitió repetir ese caso costoso. Al multiplicar `n` por diez, las versiones `Set` y `Map` crecen aproximadamente en proporción a `n`; sus variaciones pequeñas se deben al ruido de ejecución. La original aumenta aproximadamente cien veces, como predice O(n²).
+La fuerza bruta se midió hasta 10.000: extrapolar desde ahí anticipa alrededor de 72 segundos a 100.000, y una medición previa de ese tamaño tardó 97,065 segundos. Se omitió repetir ese caso costoso. Al multiplicar `n` por diez, las versiones `Set` y `Map` crecen aproximadamente en proporción a `n`; sus variaciones pequeñas se deben al ruido de ejecución. La original aumenta aproximadamente cien veces, como predice O(n²).
 
 ## Campaña de fin de año: complementos y frecuencias
 
@@ -333,3 +333,54 @@ La búsqueda termina en la tercera revisión; las dos primeras dejan sus precios
 | `comboRegalo` con `Map` | O(p) esperado | O(p) |
 | `productoEstrellaPorCiudad` | O(n) esperado | O(q), hasta O(n) |
 | `primerClienteUnico` | O(n) esperado | O(u), hasta O(n) |
+
+## Mejor semana y par bajo presupuesto
+
+### Ventana de tamaño fijo: entradas y salida
+
+Las funciones reciben un arreglo de totales diarios (`dias`) y un tamaño de ventana `k`. Devuelven `{ total, diaInicio }`, donde `diaInicio` es un número de día basado en 1. Se requiere `1 ≤ k ≤ dias.length`; si no se cumple, ambas funciones lanzan `RangeError`. Si hay varios máximos, se conserva la semana que empieza primero.
+
+La fuerza bruta `mejorSemanaBruta` suma desde cero cada bloque de `k` días. Hace O((n-k+1)k) trabajo, O(nk), que se vuelve O(n²) si `k` crece con `n`; con el tamaño fijo `k=7`, es O(n). Usa O(1) espacio adicional.
+
+`mejorSemana` suma primero los siete días iniciales. Después, para avanzar una posición, añade el día que entra y resta el que sale. Su tiempo es O(n) y su espacio adicional O(1).
+
+### Traza de las primeras posiciones de septiembre
+
+| Inicio | Ventana de días | Cálculo del desplazamiento | Total (miles de pesos) |
+|------:|---|---|---:|
+| 1 | 1–7 | 320+410+280+390+510+620+700 | 3.230 |
+| 2 | 2–8 | 3.230−320+300 | 3.210 |
+| 3 | 3–9 | 3.210−410+290 | 3.090 |
+
+La mejor semana completa es la que empieza el **día 24**, con total de **3.670** miles de pesos.
+
+### Verificación y tiempos
+
+La fuerza bruta y la ventana deslizante coinciden en los 30 días de septiembre y en 100.000 días generados al azar. `src/medir.js` compara medianas de cinco ejecuciones después de una ejecución de calentamiento:
+
+| Días | `mejorSemanaBruta` | `mejorSemana` |
+|---:|---:|---:|
+| 30 (septiembre) | 0,004 ms | 0,003 ms |
+| 100.000 aleatorios, k=7 | 1,008 ms | 0,168 ms |
+
+Para `k=7`, ambas crecen linealmente respecto de `n`, pero la ventana evita volver a sumar los siete elementos en cada inicio. La fuerza bruta general es O(nk); la optimizada es O(n).
+
+### Par más cercano al presupuesto
+
+`parMasCercano` recibe objetos de catálogo con `producto` y `precio`, ordena una copia por precio y usa dos punteros: si la suma excede el presupuesto, baja el puntero derecho; si cabe, registra la mejor suma y avanza el izquierdo. Devuelve `{ productos, total }` o `null`; el catálogo original no cambia.
+
+Traza para un presupuesto de 100.000 pesos, con precios ordenados:
+
+| Izquierdo | Derecho | Suma | Acción |
+|---|---|---:|---|
+| Filtros 18.000 | Molino 120.000 | 138.000 | Excede; mover derecho. |
+| Filtros 18.000 | Prensa 95.000 | 113.000 | Excede; mover derecho. |
+| Filtros 18.000 | Huila 1 kg 79.000 | 97.000 | Mejor hasta ahora; mover izquierdo. |
+| Nariño 26.000 | Huila 1 kg 79.000 | 105.000 | Excede; mover derecho. |
+| Nariño 26.000 | Sierra 45.000 | 71.000 | Cabe, no mejora 97.000; mover izquierdo. |
+| Taza 35.000 | Sierra 45.000 | 80.000 | Cabe, no mejora; mover izquierdo. |
+| Huila 42.000 | Sierra 45.000 | 87.000 | Cabe, no mejora; los punteros se encuentran. |
+
+La respuesta es Filtros de papel x100 + Origen Huila 1 kg, por 97.000 pesos. Para 140.000 se obtiene Sierra 500 g + Prensa francesa, exactamente 140.000; con 40.000 no hay pareja porque los dos precios menores suman 44.000.
+
+Si hay `p` productos, ordenar cuesta O(p log p), la búsqueda con dos punteros O(p), y el total O(p log p). La copia ordenada usa O(p) espacio adicional. Si la entrada ya estuviera ordenada y se evitara copiar/ordenar, la búsqueda sería O(p) y O(1) espacio auxiliar.

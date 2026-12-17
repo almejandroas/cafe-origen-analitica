@@ -4,7 +4,7 @@
 
 El inventario incluye las funciones exportadas por `src/analitica.js` y `generarVentas` de `src/generador.js`. Se excluye el arreglo de entrada al clasificar espacio, pero sí se cuentan los arreglos, objetos y resultados que cada función crea.
 
-Las mediciones se hicieron con 10.000 ventas generadas. Para cada función se hizo una ejecución de calentamiento y se registró la mediana de cinco ejecuciones sobre los mismos datos; la generación se cronometró aparte. `valorVendido` se midió como 10.000 llamadas, una por venta. Los tiempos dependen del equipo, Node.js y la carga del proceso. En las funciones con contador también se anotan las operaciones que registra el modelo del proyecto.
+Las mediciones principales se hicieron con 10.000 ventas generadas. Para cada función se hizo una ejecución de calentamiento y se registró la mediana de cinco ejecuciones sobre los mismos datos; la generación se cronometró aparte. `valorVendido` se midió como 10.000 llamadas, una por venta. Las funciones de clientes y ventanas también se midieron con los tamaños indicados en sus filas; los combos usan el catálogo fijo de ocho productos. Los tiempos dependen del equipo, Node.js y la carga del proceso. En las funciones con contador también se anotan las operaciones que registra el modelo del proyecto.
 
 ## Funciones del motor
 
@@ -34,6 +34,9 @@ Las mediciones se hicieron con 10.000 ventas generadas. Para cada función se hi
 | `comboRegalo` | Busca el complemento del precio actual en un `Map` de precios vistos. | O(p) esperado | O(p) | Un recorrido y búsquedas promedio O(1) por precio. | No depende de las ventas; 8 productos y 3 consultas para 87.000. |
 | `productoEstrellaPorCiudad` | Cuenta productos por ciudad y devuelve el más frecuente. | O(n) esperado | O(q), peor caso O(n) | Cuenta ventas en mapas anidados y luego revisa las frecuencias agrupadas. | 1,077 ms; 10.000 ventas, 20 pares ciudad-producto. |
 | `primerClienteUnico` | Devuelve el primer cliente con una sola compra. | O(n) esperado | O(u), peor caso O(n) | Cuenta con `Map` y recorre las ventas en orden para buscar frecuencia uno. | 0,435 ms; 10.000 ventas. |
+| `mejorSemanaBruta` | Recalcula la suma desde cero para cada ventana de `k` días. | O(nk), peor caso O(n²) | O(1) | Repite hasta `k` sumas en cada uno de los `n-k+1` inicios. | 1,008 ms en 100.000 días con `k=7`; 0,004 ms en septiembre (30 días). |
+| `mejorSemana` | Mantiene la suma de una ventana y actualiza al entrar/salir un día. | O(n) | O(1) | Suma la primera ventana y hace una actualización constante por día restante. | 0,168 ms en 100.000 días con `k=7`; 0,003 ms en septiembre. |
+| `parMasCercano` | Ordena una copia del catálogo y busca la mayor suma que no supera el presupuesto. | O(p log p) | O(p) | Ordenar cuesta O(p log p); los dos punteros recorren el arreglo en O(p). | Catálogo de 8 productos; sorting + hasta 7 movimientos de punteros. |
 | `unidadesPorProduct` | Agrupa unidades por producto. | O(n) | O(p), peor caso O(n) | Un recorrido y un objeto con una clave por producto distinto. | 0,366 ms; 10.000 callbacks. El generador usa cinco productos. |
 | `topProductosPorValor` | Agrupa importes, ordena y devuelve los primeros `k` productos. | O(n + p log p); peor caso O(n log n) | O(p), peor caso O(n) | Reduce las ventas y ordena las `p` claves agrupadas; crea arreglos de entradas y resultados. | 0,356 ms; 10.000 callbacks y ordenamiento de cinco productos. |
 | `ventasValidas` | Devuelve ventas con cantidad positiva. | O(n) | O(n) | `filter` inspecciona todos los registros y crea un arreglo. | 0,115 ms; 10.000 comprobaciones. |
@@ -70,6 +73,9 @@ Las proyecciones toman las medianas medidas con 10.000 ventas y aplican el creci
 | `comboRegalo` | Hasta 8 consultas al `Map` para el catálogo fijo; no aumenta con las ventas. |
 | `productoEstrellaPorCiudad` | Aproximadamente 107,7 ms |
 | `primerClienteUnico` | Aproximadamente 43,5 ms |
+| `mejorSemanaBruta` | Aproximadamente 10,08 ms para `n=1.000.000`, `k=7` fijo. |
+| `mejorSemana` | Aproximadamente 1,68 ms para `n=1.000.000`. |
+| `parMasCercano` | No depende de las ventas; para el catálogo fijo, ordena 8 productos y recorre como máximo 7 pares con los punteros. |
 | `unidadesPorProduct` | 36,6 ms con el conjunto fijo de cinco productos. |
 | `topProductosPorValor` | 35,6 ms con cinco productos fijos; podría crecer más si `p` aumenta junto con `n`. |
 | `ventasValidas` | 11,5 ms |

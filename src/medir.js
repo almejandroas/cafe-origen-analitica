@@ -1,6 +1,7 @@
 // src/medir.js
 const { performance } = require("node:perf_hooks");
 const { generarVentas } = require("./generador");
+const ventasDiarias = require("./ventasDiarias");
 const {
   totalVendido,
   ventaMayor,
@@ -8,7 +9,9 @@ const {
   primeraVenta,
   clientesRecurrentes,
   clientesRecurrentesSet,
-  comprasPorCliente
+  comprasPorCliente,
+  mejorSemanaBruta,
+  mejorSemana
 } = require("./analitica");
 
 const tamanos = [100, 1000, 10000, 100000];
@@ -76,3 +79,17 @@ for (const n of tamanosClientes) {
 console.log("TIEMPOS DE CLIENTES RECURRENTES (ms; mediana de 5 ejecuciones)");
 console.log("La versión original se limita a 10.000 ventas por su costo cuadrático.");
 console.table(medicionesClientes);
+
+const diasAleatorios = Array.from(
+  { length: 100000 },
+  () => Math.floor(Math.random() * 1000)
+);
+
+const tiemposVentana = [ventasDiarias, diasAleatorios].map((dias) => ({
+  n: dias.length,
+  mejorSemanaBrutaMs: medirMediana((datos) => mejorSemanaBruta(datos, 7), dias),
+  mejorSemanaMs: medirMediana((datos) => mejorSemana(datos, 7), dias)
+}));
+
+console.log("VENTANA DE 7 DÍAS (ms; mediana de 5 ejecuciones)");
+console.table(tiemposVentana);

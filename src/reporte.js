@@ -4,6 +4,7 @@
  */
 const ventas  = require("./datos");
 const catalogo = require("./catalogo");
+const ventasDiarias = require("./ventasDiarias");
 const {
   valorVendido,
   totalVendido,
@@ -21,7 +22,9 @@ const {
   clientesRecurrentesSet,
   comboRegalo,
   productoEstrellaPorCiudad,
-  primerClienteUnico
+  primerClienteUnico,
+  mejorSemana,
+  parMasCercano
 } = require("./analitica");
 
  
@@ -79,3 +82,7 @@ console.log("--- 5. CAMPAÑA DE FIN DE AÑO ---");
 console.log("Combo para tarjeta de $87.000:", comboRegalo(catalogo, 87000));
 console.log("Producto estrella por ciudad:", [...productoEstrellaPorCiudad(ventas)]);
 console.log("Primer cliente con una compra:", primerClienteUnico(ventas));
+console.log("Mejor semana (7 días):", mejorSemana(ventasDiarias, 7));
+console.log("Par cercano a $100.000:", parMasCercano(catalogo, 100000));
+console.log("Par cercano a $140.000:", parMasCercano(catalogo, 140000));
+console.log("Par cercano a $40.000:", parMasCercano(catalogo, 40000));
