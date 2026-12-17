@@ -3,6 +3,7 @@
  * Ejecuta este archivo para probar tus funciones: node src/reporte.js
  */
 const ventas  = require("./datos");
+const catalogo = require("./catalogo");
 const {
   valorVendido,
   totalVendido,
@@ -17,7 +18,10 @@ const {
   unidadesPorProduct,
   topProductosPorValor,
   ventasDelDia,
-  clientesRecurrentesSet
+  clientesRecurrentesSet,
+  comboRegalo,
+  productoEstrellaPorCiudad,
+  primerClienteUnico
 } = require("./analitica");
 
  
@@ -70,3 +74,8 @@ console.log("Las ventas de la fecha 2026-09-09 : " + ventasDelDia(ventas, "2026-
 console.log("¿Sigue teniendo 12 registros? :", ventas.length === 12);
 console.log("¿El primero sigue siendo ID 1?:", ventas[0].id === 1);
 console.log("==============================================================");
+
+console.log("--- 5. CAMPAÑA DE FIN DE AÑO ---");
+console.log("Combo para tarjeta de $87.000:", comboRegalo(catalogo, 87000));
+console.log("Producto estrella por ciudad:", [...productoEstrellaPorCiudad(ventas)]);
+console.log("Primer cliente con una compra:", primerClienteUnico(ventas));

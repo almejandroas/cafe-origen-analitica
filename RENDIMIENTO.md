@@ -8,7 +8,7 @@ Las mediciones se hicieron con 10.000 ventas generadas. Para cada función se hi
 
 ## Funciones del motor
 
-`n` es el número de ventas; `m` es el número de ventas de la ciudad consultada; `c`, `p`, `u` y `r` son la cantidad de ciudades, productos, clientes distintos y clientes recurrentes, respectivamente.
+`n` es el número de ventas; `m` es el número de ventas de la ciudad consultada; `c`, `p`, `u`, `r` y `q` son las cantidades de ciudades, productos, clientes distintos, clientes recurrentes y pares ciudad-producto distintos, respectivamente.
 
 | Función | Qué hace | Complejidad temporal | Complejidad espacial | Justificación | Operaciones o tiempo medido con 10.000 ventas |
 |---|---|---:|---:|---|---|
@@ -30,6 +30,10 @@ Las mediciones se hicieron con 10.000 ventas generadas. Para cada función se hi
 | `clientesRecurrentes` | Fuerza bruta: busca clientes que aparecen más de una vez. | O(n²) | O(r), peor caso O(n) | El ciclo anidado compara cada venta con todas las demás; `includes` añade búsquedas. | 734,738 ms; 100.000.000 comparaciones del ciclo anidado, más `includes`. |
 | `clientesRecurrentesSet` | Devuelve clientes recurrentes con conjuntos de vistos y recurrentes. | O(n) esperado | O(u), peor caso O(n) | Un recorrido; consultas e inserciones promedio O(1) en los `Set`. | 0,474 ms. |
 | `comprasPorCliente` | Cuenta compras por cliente en un `Map` y devuelve los clientes con más de una. | O(n) esperado | O(u), peor caso O(n) | Cuenta en un recorrido y filtra las `u` claves del mapa. | 0,600 ms. |
+| `comboRegaloFuerzaBruta` | Prueba pares del catálogo para encontrar dos productos distintos que sumen el valor objetivo. | O(p²) | O(1) | Revisa pares con índices distintos hasta hallar coincidencia. | No depende de las ventas; con 8 artículos, hasta 28 pares. |
+| `comboRegalo` | Busca el complemento del precio actual en un `Map` de precios vistos. | O(p) esperado | O(p) | Un recorrido y búsquedas promedio O(1) por precio. | No depende de las ventas; 8 productos y 3 consultas para 87.000. |
+| `productoEstrellaPorCiudad` | Cuenta productos por ciudad y devuelve el más frecuente. | O(n) esperado | O(q), peor caso O(n) | Cuenta ventas en mapas anidados y luego revisa las frecuencias agrupadas. | 1,077 ms; 10.000 ventas, 20 pares ciudad-producto. |
+| `primerClienteUnico` | Devuelve el primer cliente con una sola compra. | O(n) esperado | O(u), peor caso O(n) | Cuenta con `Map` y recorre las ventas en orden para buscar frecuencia uno. | 0,435 ms; 10.000 ventas. |
 | `unidadesPorProduct` | Agrupa unidades por producto. | O(n) | O(p), peor caso O(n) | Un recorrido y un objeto con una clave por producto distinto. | 0,366 ms; 10.000 callbacks. El generador usa cinco productos. |
 | `topProductosPorValor` | Agrupa importes, ordena y devuelve los primeros `k` productos. | O(n + p log p); peor caso O(n log n) | O(p), peor caso O(n) | Reduce las ventas y ordena las `p` claves agrupadas; crea arreglos de entradas y resultados. | 0,356 ms; 10.000 callbacks y ordenamiento de cinco productos. |
 | `ventasValidas` | Devuelve ventas con cantidad positiva. | O(n) | O(n) | `filter` inspecciona todos los registros y crea un arreglo. | 0,115 ms; 10.000 comprobaciones. |
@@ -62,13 +66,17 @@ Las proyecciones toman las medianas medidas con 10.000 ventas y aplican el creci
 | `clientesRecurrentes` | Aproximadamente 2 h 2 min desde la nueva mediana de 10.000; una medición previa de 100.000 sugiere hasta cerca de 2 h 42 min. |
 | `clientesRecurrentesSet` | Aproximadamente 47,4 ms |
 | `comprasPorCliente` | Aproximadamente 60,0 ms |
+| `comboRegaloFuerzaBruta` | Hasta 28 pares para el catálogo fijo de 8 productos; no aumenta con las ventas. |
+| `comboRegalo` | Hasta 8 consultas al `Map` para el catálogo fijo; no aumenta con las ventas. |
+| `productoEstrellaPorCiudad` | Aproximadamente 107,7 ms |
+| `primerClienteUnico` | Aproximadamente 43,5 ms |
 | `unidadesPorProduct` | 36,6 ms con el conjunto fijo de cinco productos. |
 | `topProductosPorValor` | 35,6 ms con cinco productos fijos; podría crecer más si `p` aumenta junto con `n`. |
 | `ventasValidas` | 11,5 ms |
 | `resumenVentas` | 35,0 ms |
 | `ventasDelDia` | 7,2 ms por llamada. |
 
-El reporte actual usa `clientesRecurrentesSet`, no la versión cuadrática. Sumando sus funciones medidas, el cálculo ronda **0,38 s** para un millón de ventas, sin contar la generación de datos, la salida de grandes arreglos por consola ni pausas del recolector de basura. La fuerza bruta se conserva para comparar: extrapolar desde su nueva mediana de 10.000 da cerca de 2 h 2 min; una medición previa de 100.000 sugiere cerca de 2 h 42 min. Esas proyecciones varían con la ejecución.
+El reporte actual usa `clientesRecurrentesSet`, no la versión cuadrática. Sumando sus funciones medidas y los nuevos recorridos de ciudad y cliente, el cálculo ronda **0,53 s** para un millón de ventas, sin contar la generación de datos, la salida de grandes arreglos por consola ni pausas del recolector de basura. Los combos operan sobre el catálogo fijo, no sobre las ventas. La fuerza bruta de clientes se conserva para comparar: extrapolar desde su nueva mediana de 10.000 da cerca de 2 h 2 min; una medición previa de 100.000 sugiere cerca de 2 h 42 min. Esas proyecciones varían con la ejecución.
 
 ## Riesgos
 

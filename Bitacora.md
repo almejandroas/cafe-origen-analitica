@@ -272,3 +272,64 @@ Las tres funciones devuelven los mismos clientes, comparando sus resultados orde
 | 100.000 | Omitida (O(n²)) | 5,973 | 5,396 |
 
 La fuerza bruta se midió hasta 10.000: extrapolar desde ahí anticipa alrededor de 73 segundos a 100.000, y una medición previa de ese tamaño tardó 97,065 segundos. Se omitió repetir ese caso costoso. Al multiplicar `n` por diez, las versiones `Set` y `Map` crecen aproximadamente en proporción a `n`; sus variaciones pequeñas se deben al ruido de ejecución. La original aumenta aproximadamente cien veces, como predice O(n²).
+
+## Campaña de fin de año: complementos y frecuencias
+
+### Entender las entradas, salidas y restricciones
+
+- `comboRegalo` recibe el catálogo de productos y precios, y un valor objetivo; devuelve dos nombres de productos distintos cuya suma es exacta, o `null`. No se reutiliza el mismo producto para completar una tarjeta.
+- `productoEstrellaPorCiudad` recibe ventas y devuelve un `Map` de ciudad normalizada a producto con mayor número de registros. Cuenta apariciones, no unidades; en empate conserva el primer producto visto en esa ciudad.
+- `primerClienteUnico` recibe ventas en orden de temporada y devuelve el identificador del primer cliente cuya frecuencia total sea uno, o `null`.
+- Las funciones no mutan las entradas. El catálogo tiene ocho productos y los importes son enteros en pesos.
+
+### Ejemplos y casos borde
+
+| Entrada | Resultado esperado |
+|---|---|
+| Tarjeta de 87.000 | `Origen Huila 500 g` + `Origen Sierra 500 g` |
+| Tarjeta de 61.000 | `Origen Nariño 250 g` + `Taza de cerámica` |
+| Tarjeta de 100.000 | `null` |
+| Sin ventas para producto estrella | `Map` vacío |
+| Sin ventas o sin clientes únicos | `null` para el primer cliente único |
+| Ventas con empate de productos en una ciudad | Gana el que apareció primero |
+
+### Fuerza bruta para el combo
+
+`comboRegaloFuerzaBruta` prueba todos los pares con índices `i < j`, comprueba que sean productos distintos y compara la suma con el valor objetivo. Para `p` productos realiza hasta `p(p-1)/2` pruebas: O(p²) tiempo y O(1) espacio adicional. Con los ocho artículos del catálogo, el máximo son 28 pares.
+
+### Optimización del combo con `Map`
+
+`comboRegalo` recorre el catálogo una vez. Para cada precio consulta el complemento `valor - precio` en un `Map` de precios vistos; si está, devuelve la pareja, y si no, registra el producto actual. Su tiempo esperado es O(p) y su espacio O(p). El `Map` conserva candidatos distintos por precio para no emparejar un producto consigo mismo.
+
+Traza para 87.000, siguiendo el orden de `src/catalogo.js`:
+
+| Producto revisado | Precio | Complemento buscado | Estado del `Map` / resultado |
+|---|---:|---:|---|
+| Origen Nariño 250 g | 26.000 | 61.000 | No está; se guarda 26.000. |
+| Origen Huila 500 g | 42.000 | 45.000 | No está; se guarda 42.000. |
+| Origen Sierra 500 g | 45.000 | 42.000 | Está: se devuelve Huila 500 g + Sierra 500 g. |
+
+La búsqueda termina en la tercera revisión; las dos primeras dejan sus precios disponibles para la consulta del complemento.
+
+### Conteo por ciudad y primer cliente único
+
+`productoEstrellaPorCiudad` usa un `Map` de ciudades a mapas de frecuencias por producto. Cuenta cada venta y luego busca el máximo en los pares ciudad-producto acumulados. Si hay `n` ventas y `q` pares distintos, el tiempo esperado es O(n+q), que queda en O(n) porque `q ≤ n`; el espacio es O(q).
+
+`primerClienteUnico` hace dos recorridos: el primero cuenta compras por cliente en un `Map`; el segundo vuelve al orden original y devuelve el primer cliente cuyo conteo sea uno. Su tiempo esperado es O(n) y el espacio O(u), con `u` clientes distintos.
+
+### Verificación
+
+`node src/verificar.js` confirma:
+
+- Los combos de 87.000 y 61.000, y que 100.000 no tiene pareja.
+- El producto estrella por ciudad y `C04` como primer cliente único en los 12 datos del Día 1.
+- Los casos vacíos y empates indicados.
+
+### Complejidad
+
+| Función | Tiempo | Espacio adicional |
+|---|---|---|
+| `comboRegaloFuerzaBruta` | O(p²) | O(1) |
+| `comboRegalo` con `Map` | O(p) esperado | O(p) |
+| `productoEstrellaPorCiudad` | O(n) esperado | O(q), hasta O(n) |
+| `primerClienteUnico` | O(n) esperado | O(u), hasta O(n) |
