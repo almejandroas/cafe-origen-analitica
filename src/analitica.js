@@ -207,6 +207,34 @@ function clientesRecurrentes(ventas) {
   return recurrentes;
 }
 
+function clientesRecurrentesSet(ventas) {
+  const vistos = new Set();
+  const recurrentes = new Set();
+
+  for (const venta of ventas) {
+    if (vistos.has(venta.cliente)) {
+      recurrentes.add(venta.cliente);
+    } else {
+      vistos.add(venta.cliente);
+    }
+  }
+
+  return [...recurrentes];
+}
+
+function comprasPorCliente(ventas) {
+  const compras = new Map();
+
+  for (const venta of ventas) {
+    const cliente = venta.cliente;
+    compras.set(cliente, (compras.get(cliente) ?? 0) + 1);
+  }
+
+  return [...compras]
+    .filter(([, cantidad]) => cantidad > 1)
+    .map(([cliente]) => cliente);
+}
+
 //--------------------------------------- Unidades por producto --------------------------
 
 function unidadesPorProduct(ventas){
@@ -302,5 +330,7 @@ module.exports = {
   resumenVentas,
   ventasDelDia,
   primeraVenta,
-  clientesRecurrentes
+  clientesRecurrentes,
+  clientesRecurrentesSet,
+  comprasPorCliente
 };

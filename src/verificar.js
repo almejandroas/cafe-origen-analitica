@@ -12,6 +12,8 @@ const{
   ventasPorCiudadM,
   unidadesVendidasM,
   clientesRecurrentes,
+  clientesRecurrentesSet,
+  comprasPorCliente,
   totalCiudadCadena,
   totalCiudadUnaPasada } = require("./analitica")
 
@@ -36,6 +38,41 @@ const{
 
     console.log("Clientes recurrentes:", clientesObtenidos);
     console.log("Verificación clientes recurrentes:", veriClientes);
+
+    function comprobarVersionesClientes(ventasPrueba, etiqueta, esperados) {
+      const versiones = [
+        clientesRecurrentes(ventasPrueba),
+        clientesRecurrentesSet(ventasPrueba),
+        comprasPorCliente(ventasPrueba)
+      ].map((clientes) => [...clientes].sort());
+
+      const resultadosCoinciden = versiones.every(
+        (clientes) => JSON.stringify(clientes) === JSON.stringify(versiones[0])
+      );
+      const resultadoEsperado = !esperados ||
+        JSON.stringify(versiones[0]) === JSON.stringify([...esperados].sort());
+
+      if (!resultadosCoinciden || !resultadoEsperado) {
+        throw new Error(`Las versiones de clientes recurrentes no coinciden: ${etiqueta}`);
+      }
+
+      console.log(`Tres versiones de clientes recurrentes (${etiqueta}):`, "Ok");
+    }
+
+    comprobarVersionesClientes(ventas, "Día 1", clientesEsperados);
+    comprobarVersionesClientes(generarVentas(5000), "5.000 ventas");
+    comprobarVersionesClientes([], "arreglo vacío", []);
+    comprobarVersionesClientes([{ cliente: "C01" }], "una compra", []);
+    comprobarVersionesClientes(
+      [{ cliente: "C01" }, { cliente: "C01" }, { cliente: "C01" }],
+      "un cliente repetido",
+      ["C01"]
+    );
+    comprobarVersionesClientes(
+      [{ cliente: "C01" }, { cliente: "C02" }, { cliente: "C03" }],
+      "todos únicos",
+      []
+    );
 
     const ventasGeneradas = generarVentas(10000);
     const ciudadesPrueba = ["Medellín", "Bogotá", "Cali", "Pereira"];

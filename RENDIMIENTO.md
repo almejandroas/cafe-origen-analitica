@@ -8,7 +8,7 @@ Las mediciones se hicieron con 10.000 ventas generadas. Para cada función se hi
 
 ## Funciones del motor
 
-`n` es el número de ventas; `m` es el número de ventas de la ciudad consultada; `c`, `p` y `r` son la cantidad de ciudades, productos y clientes distintos, respectivamente.
+`n` es el número de ventas; `m` es el número de ventas de la ciudad consultada; `c`, `p`, `u` y `r` son la cantidad de ciudades, productos, clientes distintos y clientes recurrentes, respectivamente.
 
 | Función | Qué hace | Complejidad temporal | Complejidad espacial | Justificación | Operaciones o tiempo medido con 10.000 ventas |
 |---|---|---:|---:|---|---|
@@ -27,7 +27,9 @@ Las mediciones se hicieron con 10.000 ventas generadas. Para cada función se hi
 | `ventasPorCiudadM` | Suma ventas coincidentes con una ciudad usando `reduce`. | O(n) | O(1) | Revisa cada venta y acumula un número. | 0,253 ms; 10.000 callbacks y comparaciones. |
 | `totalPorCiudad` | Agrupa el valor vendido por ciudad. | O(n) | O(c), peor caso O(n) | Recorre las ventas; el objeto de salida crece con las ciudades distintas. | 0,846 ms; 20.000 operaciones registradas. El generador usa cuatro ciudades. |
 | `primeraVenta` | Devuelve el primer registro o `null`. | O(1) | O(1) | Solo revisa el tamaño y accede al índice cero. | Menos de 0,001 ms; 2 operaciones registradas. |
-| `clientesRecurrentes` | Busca clientes que aparecen más de una vez. | O(n²) | O(r), peor caso O(n) | El ciclo anidado compara cada venta con todas las demás; `includes` añade búsquedas. | 684,471 ms; 100.000.000 comparaciones del ciclo anidado, más `includes`. |
+| `clientesRecurrentes` | Fuerza bruta: busca clientes que aparecen más de una vez. | O(n²) | O(r), peor caso O(n) | El ciclo anidado compara cada venta con todas las demás; `includes` añade búsquedas. | 734,738 ms; 100.000.000 comparaciones del ciclo anidado, más `includes`. |
+| `clientesRecurrentesSet` | Devuelve clientes recurrentes con conjuntos de vistos y recurrentes. | O(n) esperado | O(u), peor caso O(n) | Un recorrido; consultas e inserciones promedio O(1) en los `Set`. | 0,474 ms. |
+| `comprasPorCliente` | Cuenta compras por cliente en un `Map` y devuelve los clientes con más de una. | O(n) esperado | O(u), peor caso O(n) | Cuenta en un recorrido y filtra las `u` claves del mapa. | 0,600 ms. |
 | `unidadesPorProduct` | Agrupa unidades por producto. | O(n) | O(p), peor caso O(n) | Un recorrido y un objeto con una clave por producto distinto. | 0,366 ms; 10.000 callbacks. El generador usa cinco productos. |
 | `topProductosPorValor` | Agrupa importes, ordena y devuelve los primeros `k` productos. | O(n + p log p); peor caso O(n log n) | O(p), peor caso O(n) | Reduce las ventas y ordena las `p` claves agrupadas; crea arreglos de entradas y resultados. | 0,356 ms; 10.000 callbacks y ordenamiento de cinco productos. |
 | `ventasValidas` | Devuelve ventas con cantidad positiva. | O(n) | O(n) | `filter` inspecciona todos los registros y crea un arreglo. | 0,115 ms; 10.000 comprobaciones. |
@@ -57,29 +59,30 @@ Las proyecciones toman las medianas medidas con 10.000 ventas y aplican el creci
 | `ventasPorCiudadM` | 25,3 ms |
 | `totalPorCiudad` | 84,6 ms con el conjunto fijo de cuatro ciudades. |
 | `primeraVenta` | Menos de 0,001 ms; O(1). |
-| `clientesRecurrentes` | Aproximadamente 1 h 54 min, escalando la medición de 10.000 como O(n²). |
+| `clientesRecurrentes` | Aproximadamente 2 h 2 min desde la nueva mediana de 10.000; una medición previa de 100.000 sugiere hasta cerca de 2 h 42 min. |
+| `clientesRecurrentesSet` | Aproximadamente 47,4 ms |
+| `comprasPorCliente` | Aproximadamente 60,0 ms |
 | `unidadesPorProduct` | 36,6 ms con el conjunto fijo de cinco productos. |
 | `topProductosPorValor` | 35,6 ms con cinco productos fijos; podría crecer más si `p` aumenta junto con `n`. |
 | `ventasValidas` | 11,5 ms |
 | `resumenVentas` | 35,0 ms |
 | `ventasDelDia` | 7,2 ms por llamada. |
 
-El cálculo del reporte actual —incluyendo una llamada a `clientesRecurrentes` y las funciones lineales que usa `src/reporte.js`— ronda **1 h 54 min** para un millón de ventas, sin contar la generación de los datos, la salida de grandes arreglos por consola ni pausas del recolector de basura. Como comprobación, una medición anterior de 100.000 ventas para `clientesRecurrentes` dio 97,065 s; extrapolar desde ese punto da cerca de 2 h 42 min para un millón. Por la variación entre ejecuciones, la proyección de esa función debe leerse como un orden de magnitud (aproximadamente 1 h 54 min–2 h 42 min), no como una garantía.
+El reporte actual usa `clientesRecurrentesSet`, no la versión cuadrática. Sumando sus funciones medidas, el cálculo ronda **0,38 s** para un millón de ventas, sin contar la generación de datos, la salida de grandes arreglos por consola ni pausas del recolector de basura. La fuerza bruta se conserva para comparar: extrapolar desde su nueva mediana de 10.000 da cerca de 2 h 2 min; una medición previa de 100.000 sugiere cerca de 2 h 42 min. Esas proyecciones varían con la ejecución.
 
 ## Riesgos
 
 Criterio: primero el crecimiento temporal asintótico y el tiempo observado con 10.000 ventas; después, la memoria adicional que puede crecer con el tamaño de entrada.
 
-1. **`clientesRecurrentes` — riesgo muy alto.** Es O(n²), ya tarda 684,471 ms con 10.000 ventas y la proyección a un millón supera una hora.
+1. **`clientesRecurrentes` — riesgo muy alto si se usa.** Es O(n²), tarda 734,738 ms con 10.000 ventas y no se mide a 100.000 en el benchmark actual. El reporte evita este costo usando `clientesRecurrentesSet`.
 2. **`topProductosPorValor` — riesgo condicional.** Su ordenamiento es O(p log p). Con el generador, `p=5` y el comportamiento es lineal; si crece la cantidad de productos distintos, el ordenamiento puede acercarse a O(n log n).
 3. **Funciones lineales que crean colecciones O(n).** `totalCiudadCadena`, `ventasValidas`, `resumenVentas` y `generarVentas` pueden retener arreglos u objetos proporcionales a las ventas; el riesgo principal es la presión de memoria.
 4. **Agrupaciones por clave.** `totalPorCiudad` y `unidadesPorProduct` usan memoria O(c) y O(p). Las listas fijas del generador acotan esos valores, pero datos con muchas claves distintas hacen crecer los objetos.
-5. **Recorridos lineales con memoria O(1).** Las demás funciones escalan en tiempo lineal o constante y conservan solo acumuladores; son las de menor riesgo relativo.
+5. **`clientesRecurrentesSet` y `comprasPorCliente`.** Reducen el tiempo esperado a O(n), con memoria O(u); el costo adicional de memoria se mantiene proporcional a los clientes distintos.
+6. **Recorridos lineales con memoria O(1).** Las demás funciones escalan en tiempo lineal o constante y conservan solo acumuladores; son las de menor riesgo relativo.
 
-## Plan de optimización
+## Optimización aplicada
 
-La prioridad es `clientesRecurrentes`. Hoy, para cada venta se vuelve a recorrer todo el arreglo para contar apariciones y luego `recurrentes.includes` puede volver a recorrer la lista acumulada.
-
-Sin cambiarla todavía, la mejora propuesta es guardar la frecuencia de cada cliente en un `Map`: una primera pasada cuenta cuántas ventas tiene cada cliente y una segunda pasada selecciona las frecuencias mayores que uno. Así se evita repetir la búsqueda completa y se reemplaza el tiempo cuadrático por O(n), usando memoria O(r) para las frecuencias.
+Se conservó `clientesRecurrentes` como referencia de fuerza bruta y se añadieron `clientesRecurrentesSet` y `comprasPorCliente`. Ambas versiones optimizadas verifican los clientes del Día 1 y coinciden con la original en pruebas generadas. `src/reporte.js` utiliza `clientesRecurrentesSet`, que basta cuando solo se necesita saber quién repite; `comprasPorCliente` es útil cuando también se necesitan los conteos.
 
 

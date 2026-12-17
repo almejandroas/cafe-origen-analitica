@@ -172,7 +172,7 @@ Antes de ejecutar 100.000 ventas, extrapolé desde 16.000: `1,630 s × (100.000 
 
 ### Conclusión para la gerente
 
-El reporte se vuelve lento porque, para revisar cada venta, vuelve a buscar coincidencias en toda la lista; además, repite búsquedas en la lista de clientes que ya encontró. Cuando hay muchas ventas, ese trabajo crece mucho más rápido que la cantidad de datos, por lo que generar el reporte puede tardar minutos o incluso horas.
+La versión de fuerza bruta se vuelve lenta porque, para revisar cada venta, vuelve a buscar coincidencias en toda la lista; además, repite búsquedas en la lista de clientes que ya encontró. El reporte actual evita ese costo usando `clientesRecurrentesSet`.
 
 ## Comparación de `totalCiudad`
 
@@ -218,3 +218,57 @@ Se conservan ambas funciones para comparar estilos, pero el reporte usa `totalCi
 ## Revisión del informe de rendimiento
 
 La revisión de un compañero queda pendiente. No registraré una observación ni una respuesta como reales hasta recibirlas. Cuando un compañero comparta su comentario sobre `RENDIMIENTO.md`, se añadirá aquí la observación y la respuesta correspondiente.
+
+## Método de solución: clientes recurrentes
+
+### Entender el problema
+
+- **Entrada:** arreglo de ventas; cada elemento tiene un identificador de cliente en `cliente`.
+- **Salida:** arreglo de identificadores únicos de clientes que aparecen en más de una venta.
+- **Restricciones:** no se modifica la entrada; una lista vacía produce `[]`; los identificadores se comparan como cadenas exactas. El orden de salida no es requisito, así que las pruebas ordenan los resultados antes de compararlos.
+
+### Ejemplos y casos borde
+
+| Ventas (clientes) | Resultado |
+|---|---|
+| `[]` | `[]` |
+| `[C01]` | `[]` |
+| `[C01, C01, C01]` | `[C01]` |
+| `[C01, C02, C03]` | `[]` |
+| Día 1 | `[C01, C02, C03]` |
+
+### Fuerza bruta
+
+`clientesRecurrentes` recorre las ventas y, para cada una, vuelve a recorrer el arreglo completo para contar las apariciones. El bucle doble hace `n²` comparaciones; `recurrentes.includes` añade búsquedas lineales en la lista acumulada. El tiempo es O(n²) en el peor caso y la lista de salida usa O(r) espacio, hasta O(n).
+
+### Optimización con `Set`
+
+`clientesRecurrentesSet` mantiene `vistos` y `recurrentes`. Si el cliente ya está en `vistos`, lo agrega a `recurrentes`; si no, lo registra como visto. Cada venta se procesa una vez. Con operaciones promedio O(1) de `Set`, el tiempo esperado es O(n) y el espacio es O(u), donde `u` es la cantidad de clientes distintos.
+
+### Optimización con `Map`
+
+`comprasPorCliente` cuenta cada cliente en un `Map` y devuelve las claves cuyo conteo es mayor que uno. Cuenta con un recorrido y filtra las claves únicas, así que el tiempo esperado es O(n) y el espacio O(u). Es preferible cuando además se necesita conocer el número de compras de cada cliente.
+
+Las versiones rápidas intercambian memoria por tiempo: guardan clientes vistos o conteos en estructuras adicionales O(u), pero eliminan la repetición de comparaciones de la fuerza bruta. Para el reporte, que solo necesita los identificadores repetidos, se eligió `clientesRecurrentesSet`; `comprasPorCliente` queda disponible cuando se necesiten los conteos.
+
+### Verificación
+
+Las tres funciones devuelven los mismos clientes, comparando sus resultados ordenados:
+
+- Datos del Día 1: `C01`, `C02` y `C03`.
+- 5.000 ventas generadas.
+- Casos borde: arreglo vacío, una compra, todas las compras del mismo cliente y todos los clientes únicos.
+
+`node src/verificar.js` pasó estas comprobaciones.
+
+### Mediciones comparativas
+
+`node src/medir.js` genera una entrada por tamaño y reporta la mediana de cinco ejecuciones después de una ejecución de calentamiento. Los tiempos están en milisegundos:
+
+| Ventas | Fuerza bruta `clientesRecurrentes` | `clientesRecurrentesSet` | `comprasPorCliente` |
+|------:|-----------------------------------:|-------------------------:|--------------------:|
+| 1.000 | 8,208 | 0,084 | 0,095 |
+| 10.000 | 734,738 | 0,474 | 0,600 |
+| 100.000 | Omitida (O(n²)) | 5,973 | 5,396 |
+
+La fuerza bruta se midió hasta 10.000: extrapolar desde ahí anticipa alrededor de 73 segundos a 100.000, y una medición previa de ese tamaño tardó 97,065 segundos. Se omitió repetir ese caso costoso. Al multiplicar `n` por diez, las versiones `Set` y `Map` crecen aproximadamente en proporción a `n`; sus variaciones pequeñas se deben al ruido de ejecución. La original aumenta aproximadamente cien veces, como predice O(n²).

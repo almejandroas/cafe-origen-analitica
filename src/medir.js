@@ -6,7 +6,9 @@ const {
   ventaMayor,
   totalPorCiudad,
   primeraVenta,
-  clientesRecurrentes
+  clientesRecurrentes,
+  clientesRecurrentesSet,
+  comprasPorCliente
 } = require("./analitica");
 
 const tamanos = [100, 1000, 10000, 100000];
@@ -39,43 +41,38 @@ for (const n of tamanos) {
 console.log("MEDICIÓN DE OPERACIONES");
 console.table(resultados);
 
-function medirTiempoClientesRecurrentes(n) {
+function medirMediana(funcion, ventas) {
+  funcion(ventas);
+  const muestras = [];
+
+  for (let i = 0; i < 5; i++) {
+    const inicio = performance.now();
+    funcion(ventas);
+    muestras.push(performance.now() - inicio);
+  }
+
+  muestras.sort((a, b) => a - b);
+  return Number(muestras[2].toFixed(3));
+}
+
+const tamanosClientes = [1000, 10000, 100000];
+const medicionesClientes = [];
+const limiteFuerzaBruta = 10000;
+
+for (const n of tamanosClientes) {
   const ventas = generarVentas(n);
-  const etiqueta = `clientesRecurrentes-${n}`;
+  const medirOriginal = n <= limiteFuerzaBruta;
 
-  console.time(etiqueta);
-  const inicio = performance.now();
-  clientesRecurrentes(ventas);
-  const tiempoMs = performance.now() - inicio;
-  console.timeEnd(etiqueta);
-
-  return { n, tiempoMs };
-}
-
-const tamanosTiempo = [1000, 2000, 4000, 8000, 16000];
-const medicionesTiempo = tamanosTiempo.map(medirTiempoClientesRecurrentes);
-const medicion16k = medicionesTiempo[medicionesTiempo.length - 1];
-const factorEstimacion100k = (100000 / medicion16k.n) ** 2;
-const estimacion100kMs = medicion16k.tiempoMs * factorEstimacion100k;
-const estimacion1mMs = medicion16k.tiempoMs * (1000000 / medicion16k.n) ** 2;
-
-console.log(
-  `Estimación O(n²) para 100.000: ${(estimacion100kMs / 1000).toFixed(2)} s`
-);
-
-if (estimacion100kMs < 120000) {
-  medicionesTiempo.push(medirTiempoClientesRecurrentes(100000));
-} else {
-  console.log("Se omite n=100.000: la estimación es de dos minutos o más.");
-}
-
-console.log(
-  `Estimación O(n²) para 1.000.000: ${(estimacion1mMs / 1000).toFixed(2)} s`
-);
-console.log("TIEMPOS DE CLIENTES RECURRENTES (ms)");
-console.table(
-  medicionesTiempo.map(({ n, tiempoMs }) => ({
+  medicionesClientes.push({
     n,
-    tiempoMs: Number(tiempoMs.toFixed(3))
-  }))
-);
+    clientesRecurrentes: medirOriginal
+      ? medirMediana(clientesRecurrentes, ventas)
+      : "Omitida (O(n²))",
+    clientesRecurrentesSet: medirMediana(clientesRecurrentesSet, ventas),
+    comprasPorCliente: medirMediana(comprasPorCliente, ventas)
+  });
+}
+
+console.log("TIEMPOS DE CLIENTES RECURRENTES (ms; mediana de 5 ejecuciones)");
+console.log("La versión original se limita a 10.000 ventas por su costo cuadrático.");
+console.table(medicionesClientes);
